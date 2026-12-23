@@ -108,7 +108,7 @@ sim.RT.MVhyper.Mb <-
     n.cap <- sum(rowSums(y.true.full)>0)
     
     captured <- which(rowSums(y.true)>0)
-    y.true <- y.true[captured,,]
+    y.true <- y.true[captured,,,drop=FALSE]
     n.cap <- nrow(y.true)
    
     #split sightings into ID'd or not ID'd
@@ -130,7 +130,7 @@ sim.RT.MVhyper.Mb <-
           }else{#otherwise, subsample
             pick <- sample(1:length(ids),size=n.select,replace=FALSE)
           }
-          remaining.ids <- ids[-pick]
+          remaining.ids <- ids[setdiff(seq_along(ids),pick)]
           if(length(remaining.ids)>0){
             for(i in remaining.ids){
               y.noID[idx,j,k] <- 1 #add to not identified data
@@ -144,12 +144,15 @@ sim.RT.MVhyper.Mb <-
     }
     
     n.samples.noID <- sum(rowSums(y.noID))
-    y.noID <- y.noID[1:n.samples.noID,,]
-    ID <- ID[1:n.samples.noID]
+    if(n.samples.noID==0){
+      warning("No unidentified samples. The random thinning model cannot be fitted to these data.")
+    }
+    y.noID <- y.noID[seq_len(n.samples.noID),,,drop=FALSE]
+    ID <- ID[seq_len(n.samples.noID)]
     
     #reassemble to check for correctness
     y.test <- y.ID
-    for(i in 1:n.samples.noID){
+    for(i in seq_len(n.samples.noID)){
       y.test[ID[i],,] <- y.test[ID[i],,]+y.noID[i,,]
     }
     
@@ -157,7 +160,7 @@ sim.RT.MVhyper.Mb <-
    
     #reorder ID's if any y.ID inds end up with 0 samples after subsampling.
     #only needed to compare posterior ID match probs to correct ID #
-    allIDs <- 1:nrow(y.ID) #all guys in y.ID with samples before subsampling
+    allIDs <- seq_len(nrow(y.ID)) #all guys in y.ID with samples before subsampling
     ID.map <- allIDs #what we'll use to map old IDs to new IDs
     fix <- which(rowSums(y.ID)==0) #guys subsampled out
     if(length(fix)>0){
@@ -173,14 +176,14 @@ sim.RT.MVhyper.Mb <-
     #remove inds subsampled out of y.ID
     IDd <- which(rowSums(y.ID)!=0)
     n.ID <- length(IDd)
-    y.ID <- y.ID[IDd,,]
+    y.ID <- y.ID[IDd,,,drop=FALSE]
     
     #observed capture data can be represented by site and occasion of each count member
     this.j <- this.k <- rep(NA,n.samples.noID)
-    for(i in 1:n.samples.noID){
-      tmp <- which(y.noID[i,,]==1,arr.ind=TRUE)
-      this.j[i] <- tmp[1]
-      this.k[i] <- tmp[2]
+    for(i in seq_len(n.samples.noID)){
+      tmp <- which(y.noID[i,,,drop=FALSE]==1,arr.ind=TRUE)
+      this.j[i] <- tmp[1,2]
+      this.k[i] <- tmp[1,3]
     }
     
     #reorder ID, this.j, this.k by ID (not required)

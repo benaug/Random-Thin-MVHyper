@@ -54,6 +54,8 @@ dHurdleZTPoisVector <- nimbleFunction(
                 logProb <- logProb + log(pd.c[j]) + log(dpois(x[j,k],lambda=lambda)/(1-exp(-lambda)))
               }
             }
+          }else if(x[j,k]>0){
+            return(-Inf)
           }
         }
       }
@@ -244,46 +246,48 @@ IDSampler <- nimbleFunction(
             }
           }
           # proposal likelihoods
-          # detection model- K2D must be 1 here
+          # A change of ID can affect later open occasions at this trap.
           for(k in 1:K){#all k may change
-            #guy 1
-            if(y.state.cand[swapped[1],this.j[l],k]==0){
-              if(y.true.cand[swapped[1],this.j[l],k]==0){
-                ll.y.cand[swapped[1],this.j[l],k] <- log(1-pd.p[swapped[1],this.j[l]])
+            if(K2D[this.j[l],k]==1){
+              #guy 1
+              if(y.state.cand[swapped[1],this.j[l],k]==0){
+                if(y.true.cand[swapped[1],this.j[l],k]==0){
+                  ll.y.cand[swapped[1],this.j[l],k] <- log(1-pd.p[swapped[1],this.j[l]])
+                }else{
+                  #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
+                  ll.y.cand[swapped[1],this.j[l],k] <- log(pd.p[swapped[1],this.j[l]])
+                  ll.y.cand[swapped[1],this.j[l],k] <- ll.y.cand[swapped[1],this.j[l],k] +
+                    log(dpois(y.true.cand[swapped[1],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                }
               }else{
-                #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
-                ll.y.cand[swapped[1],this.j[l],k] <- log(pd.p[swapped[1],this.j[l]])
-                ll.y.cand[swapped[1],this.j[l],k] <- ll.y.cand[swapped[1],this.j[l],k] + 
-                  log(dpois(y.true.cand[swapped[1],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                if(y.true.cand[swapped[1],this.j[l],k]==0){
+                  ll.y.cand[swapped[1],this.j[l],k] <- log(1-pd.c[swapped[1],this.j[l]])
+                }else{
+                  #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
+                  ll.y.cand[swapped[1],this.j[l],k] <- log(pd.c[swapped[1],this.j[l]])
+                  ll.y.cand[swapped[1],this.j[l],k] <- ll.y.cand[swapped[1],this.j[l],k] +
+                    log(dpois(y.true.cand[swapped[1],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                }
               }
-            }else{
-              if(y.true.cand[swapped[1],this.j[l],k]==0){
-                ll.y.cand[swapped[1],this.j[l],k] <- log(1-pd.c[swapped[1],this.j[l]])
+              #guy 2
+              if(y.state.cand[swapped[2],this.j[l],k]==0){
+                if(y.true.cand[swapped[2],this.j[l],k]==0){
+                  ll.y.cand[swapped[2],this.j[l],k] <- log(1-pd.p[swapped[2],this.j[l]])
+                }else{
+                  #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
+                  ll.y.cand[swapped[2],this.j[l],k] <- log(pd.p[swapped[2],this.j[l]])
+                  ll.y.cand[swapped[2],this.j[l],k] <- ll.y.cand[swapped[2],this.j[l],k] +
+                    log(dpois(y.true.cand[swapped[2],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                }
               }else{
-                #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
-                ll.y.cand[swapped[1],this.j[l],k] <- log(pd.c[swapped[1],this.j[l]])
-                ll.y.cand[swapped[1],this.j[l],k] <- ll.y.cand[swapped[1],this.j[l],k] + 
-                  log(dpois(y.true.cand[swapped[1],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
-              }
-            }
-            #guy 2
-            if(y.state.cand[swapped[2],this.j[l],k]==0){
-              if(y.true.cand[swapped[2],this.j[l],k]==0){
-                ll.y.cand[swapped[2],this.j[l],k] <- log(1-pd.p[swapped[2],this.j[l]])
-              }else{
-                #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
-                ll.y.cand[swapped[2],this.j[l],k] <- log(pd.p[swapped[2],this.j[l]])
-                ll.y.cand[swapped[2],this.j[l],k] <- ll.y.cand[swapped[2],this.j[l],k] +
-                  log(dpois(y.true.cand[swapped[2],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
-              }
-            }else{
-              if(y.true.cand[swapped[2],this.j[l],k]==0){
-                ll.y.cand[swapped[2],this.j[l],k] <- log(1-pd.c[swapped[2],this.j[l]])
-              }else{
-                #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
-                ll.y.cand[swapped[2],this.j[l],k] <- log(pd.c[swapped[2],this.j[l]])
-                ll.y.cand[swapped[2],this.j[l],k] <- ll.y.cand[swapped[2],this.j[l],k] +
-                  log(dpois(y.true.cand[swapped[2],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                if(y.true.cand[swapped[2],this.j[l],k]==0){
+                  ll.y.cand[swapped[2],this.j[l],k] <- log(1-pd.c[swapped[2],this.j[l]])
+                }else{
+                  #breaking into two because nimble "can't do math with arrays of more than 2 dimensions"
+                  ll.y.cand[swapped[2],this.j[l],k] <- log(pd.c[swapped[2],this.j[l]])
+                  ll.y.cand[swapped[2],this.j[l],k] <- ll.y.cand[swapped[2],this.j[l],k] +
+                    log(dpois(y.true.cand[swapped[2],this.j[l],k],lambda=lambda[1])/(1-exp(-lambda[1])))
+                }
               }
             }
           }

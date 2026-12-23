@@ -20,6 +20,10 @@ init.RT.MVhyper.Mb=function(data,inits=NA,M=NA,obstype="poisson"){
   if(length(dim(y.ID))!=3){
     stop("dim(y.ID) must be 3. Reduced to 2 during initialization")
   }
+  if(n.ID>M)stop("Need to raise M to initialize data.")
+  if(any(apply(y.ID,c(2,3),sum)[K2D==0]>0) || any(K2D[cbind(this.j,this.k)]==0)){
+    stop("Sample recorded at a closed trap.")
+  }
 
   buff <- data$buff
   xlim <- c(min(X[,1]),max(X[,1]))+c(-buff, buff)
@@ -39,19 +43,20 @@ init.RT.MVhyper.Mb=function(data,inits=NA,M=NA,obstype="poisson"){
   nextID=n.ID+1
   
   library(abind)
-  y.ID=abind(y.ID,array(0,dim=c(M-n.ID,J,K)),along=1)
+  y.ID <- array(0,dim=c(M,J,K))
+  y.ID[seq_len(n.ID),,] <- data$y.ID
   y.true=y.ID
-  for(l in 1:n.samples){
+  for(l in seq_len(n.samples)){
     sametrap=y.true[,this.j[l],this.k[l]]>0
     if(any(sametrap)){
       ID[l]=which(sametrap)[1]
       y.true[ID[l],this.j[l],this.k[l]]=y.true[ID[l],this.j[l],this.k[l]]+1
     }else{#must be new ID
+      if(nextID>M)stop("Need to raise M to initialize data.")
       ID[l]=nextID
-      y.true[ID[l],this.j[l]]=y.true[ID[l],this.j[l],this.k[l]]+1
+      y.true[ID[l],this.j[l],this.k[l]]=y.true[ID[l],this.j[l],this.k[l]]+1
       nextID=nextID+1
     }
-    if(nextID>M)stop("Need to raise M to initialize data.")
   }
   
   #initialize z
@@ -108,10 +113,12 @@ init.RT.MVhyper.Mb=function(data,inits=NA,M=NA,obstype="poisson"){
       if(z[i]==1){
         for(j in 1:J){
           for(k in 1:K){
-            if(y.state[i,j,k]==0){
-              ll.y[i,j,k]=dnbinom(y.true[i,,k],mu=lam.p[i,j],size=theta.d*K2D[j,k],log=TRUE)
+            if(K2D[j,k]==0){
+              ll.y[i,j,k]=0
+            }else if(y.state[i,j,k]==0){
+              ll.y[i,j,k]=dnbinom(y.true[i,j,k],mu=lam.p[i,j],size=theta.d,log=TRUE)
             }else{
-              ll.y[i,j,k]=dnbinom(y.true[i,,k],mu=lam.c[i,j],size=theta.d*K2D[j,k],log=TRUE)
+              ll.y[i,j,k]=dnbinom(y.true[i,j,k],mu=lam.c[i,j],size=theta.d,log=TRUE)
             }
           }
         }

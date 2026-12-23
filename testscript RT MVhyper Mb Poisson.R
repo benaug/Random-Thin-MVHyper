@@ -119,10 +119,7 @@ for(i in 1:M){
   #scale parameter here is just the starting scale. It will be tuned, unless adaptive=FALSE.
 }
 
-#replace independent lam0.p and sigma samplers with block sampler better accommodating for posterior covariance
-#should improve mixing and increase posterior effective sample size. AF_slice works better than block RW.
-#Need to not use this update or modify it when using lam0 or sigma covariates.
-conf$removeSampler(c("lam0.p","lam0.c","sigma"))
+#maybe ad RW block sampler if posteriors correlated.
 conf$addSampler(target = c("lam0.p","lam0.c","sigma"),
                   type = 'RW_block',
                   control = list(adaptive=TRUE),

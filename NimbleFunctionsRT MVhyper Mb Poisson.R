@@ -37,7 +37,7 @@ dPoisson2D <- nimbleFunction(
     }else{
       J <- nimDim(K2D)[1]
       K <- nimDim(K2D)[2]
-      logProb <- matrix(NA,J,K)
+      logProb <- matrix(0,J,K)
       for(j in 1:J){
         for(k in 1:K){
           if(K2D[j,k]>0){
@@ -46,6 +46,8 @@ dPoisson2D <- nimbleFunction(
             }else{
               logProb[j,k] <- dpois(x[j,k], lambda = lam.c[j], log = TRUE)
             }
+          }else if(x[j,k]>0){
+            return(-Inf)
           }
         }
       }

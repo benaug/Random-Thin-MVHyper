@@ -36,6 +36,8 @@ dHurdleZTPoisVector <- nimbleFunction(
             }else{
               logProb  <-  logProb + log(pd[j]) + log(dpois(x[j,k],lambda=lambda)/(1-exp(-lambda)))
             }
+          }else if(x[j,k]>0){
+            return(-Inf)
           }
         }
       }
